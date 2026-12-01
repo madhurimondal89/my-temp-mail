@@ -28,8 +28,44 @@ const MIME_TYPES = {
   '.webp': 'image/webp'
 };
 
+const SECURITY_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'geolocation=(), microphone=(), camera=()',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+};
+
+const NOT_FOUND_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page Not Found | Temp Mail</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #faf8f2; color: #172521; display: grid; place-items: center; min-height: 100vh; padding: 24px; }
+    .card { max-width: 460px; background: #fff; border: 1px solid #d4ded9; border-radius: 14px; padding: 36px; text-align: center; }
+    h1 { margin: 0 0 12px; font-size: 2rem; color: #107e58; }
+    p { margin: 0 0 24px; color: #5c6e68; line-height: 1.6; }
+    a { display: inline-block; padding: 10px 20px; background: #107e58; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>404 — Page Not Found</h1>
+    <p>The page you requested does not exist on MyTempMails.</p>
+    <a href="/">Return to Temporary Inbox</a>
+  </main>
+</body>
+</html>`;
+
 function handleRequest(req, res) {
-  // Global CORS Headers
+  // Security & Global CORS Headers
+  Object.entries(SECURITY_HEADERS).forEach(([key, value]) => {
+    res.setHeader(key, value);
+  });
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
@@ -173,8 +209,8 @@ function handleRequest(req, res) {
 
   fs.stat(resolvedPath, (err, stats) => {
     if (err || !stats.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end('404 Not Found');
+      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(NOT_FOUND_HTML);
       return;
     }
 
