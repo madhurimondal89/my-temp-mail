@@ -99,13 +99,19 @@ function handleRequest(req, res) {
   if (parsedUrl.pathname === '/favicon.ico') {
     const icoPath = path.join(PUBLIC_DIR, 'favicon.ico');
     if (fs.existsSync(icoPath)) {
-      res.writeHead(200, { 'Content-Type': 'image/x-icon' });
+      res.writeHead(200, {
+        'Content-Type': 'image/x-icon',
+        'Cache-Control': 'public, max-age=31536000, immutable'
+      });
       fs.createReadStream(icoPath).pipe(res);
       return;
     }
     const svgPath = path.join(PUBLIC_DIR, 'favicon.svg');
     if (fs.existsSync(svgPath)) {
-      res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+      res.writeHead(200, {
+        'Content-Type': 'image/svg+xml',
+        'Cache-Control': 'public, max-age=31536000, immutable'
+      });
       fs.createReadStream(svgPath).pipe(res);
       return;
     }
@@ -216,10 +222,16 @@ function handleRequest(req, res) {
 
     const ext = path.extname(resolvedPath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    let cacheControl = 'public, max-age=31536000, immutable';
+    if (ext === '.html') {
+      cacheControl = 'no-cache';
+    } else if (ext === '.xml' || ext === '.txt') {
+      cacheControl = 'public, max-age=3600';
+    }
 
     res.writeHead(200, {
       'Content-Type': contentType,
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600'
+      'Cache-Control': cacheControl
     });
 
     const stream = fs.createReadStream(resolvedPath);
